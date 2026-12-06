@@ -13,6 +13,7 @@ import { EV } from "../core/analytics.js";
 import { stampAttend } from "./attend.js";
 import { attendStampLine } from "../core/attend.js";
 
+const iapStore = typeof __APP__ !== "undefined" && __APP__;   // App Store / Google Play build
 export const loadShop = () => readShop(store.get(SHOP_KEY, null));
 function saveShop(st){
   store.set(SHOP_KEY, st);
@@ -60,13 +61,16 @@ export function mountShop(){
     if(!iapOn) return;
     if(!priceMap || !Object.keys(priceMap).length) priceMap = await prices();
     payList.textContent = "";
-    KEYS.filter(k => priceMap[k] && (canBuy(k))).forEach(k => {
+    /* Store apps list every product even when the store price list is empty (sandbox / review): the reviewer must be able
+       to find the buttons (App Review 2.1(b)). Toss keeps hiding products the console did not return. */
+    KEYS.filter(k => (priceMap[k] || iapStore) && canBuy(k)).forEach(k => {
       const p = PRODUCTS[k], li = el("li"), b = el("button"); b.type = "button"; b.dataset.iap = k;
       b.append(el("b", null, t(p.name)), el("small", null, p.coins ? t("진료비 {n}",{n:p.coins}) : t("전면 광고 없이, 이어하기도 광고 없이")));
-      b.appendChild(el("i", null, priceMap[k]));
+      b.appendChild(el("i", null, priceMap[k] || t("구매")));
       b.onclick = async () => {
         if(payBusy) return;
         payBusy = true; b.disabled = true;
+        if(!priceMap[k]) priceMap = null;   // the price list was empty: ask the store again with this tap
         track(EV.click, { target: "iap_buy", item: k });
         await buyIap(k);
         payBusy = false; renderPay(); render();
