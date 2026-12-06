@@ -68,8 +68,6 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
